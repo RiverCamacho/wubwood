@@ -4,6 +4,8 @@ A bass music jam app that runs in your browser. Hit pads, twist knobs, stack loo
 
 **[Play it in your browser](https://rivercamacho.github.io/wubwood/)** (use Google Chrome if you have a MIDI controller)
 
+[![Wubwood playing a beat: two sets of glowing pads around a creature's eye, with knobs, a drum grid, loop layers and piano keys](docs/screenshot.jpg)](https://rivercamacho.github.io/wubwood/)
+
 Every sound is made live in code. There are no samples, no installs and no accounts, and it works offline.
 
 ## What's inside
