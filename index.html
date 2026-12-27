@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wubwood</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2307100d'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23c6ff4a'/%3E%3Cellipse cx='16' cy='16' rx='3' ry='10' fill='%2307100d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="asleep">
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<main id="rig" inert>
+  <header class="bar">
+    <h1 class="logo">Wubwood</h1>
+    <button id="play" class="btn go" type="button" title="Space bar"><span class="ico" aria-hidden="true"></span><span class="lbl">Play</span></button>
+    <div class="field tempo"><label for="bpm">Tempo</label>
+      <button id="bpm-down" class="nudge" type="button" aria-label="Slower">−</button>
+      <input id="bpm" type="number" min="60" max="180" step="1" inputmode="numeric">
+      <button id="bpm-up" class="nudge" type="button" aria-label="Faster">+</button></div>
+    <div class="field"><label for="key">Key</label><select id="key"></select></div>
+    <div class="field"><label for="scale">Mood</label><select id="scale"></select></div>
+    <label class="check"><input id="lock" type="checkbox"> Stay in key</label>
+    <div class="field grow"><label for="starter">Starter beat</label><select id="starter"></select></div>
+    <button id="record" class="btn rec-main" type="button"><span class="ico" aria-hidden="true"></span><span class="lbl">Record track</span></button>
+    <button id="learn" class="btn" type="button">Teach me</button>
+    <div class="pop-wrap">
+      <button id="midi" class="btn" type="button" aria-expanded="false" aria-controls="midi-pop"><span class="dot" aria-hidden="true"></span><span class="lbl">MIDI</span></button>
+      <div id="midi-pop" class="pop" hidden>
+        <p id="midi-info"></p>
+        <button id="midi-connect" class="btn" type="button">Connect MIDI keyboard</button>
+        <button id="midi-map" class="btn" type="button">Map my buttons and sliders</button>
+        <div class="seg" role="group" aria-label="MIDI drum pads play">
+          <span>MIDI pads play</span>
+          <button type="button" data-side="left">Left</button><button type="button" data-side="right">Right</button>
+        </div>
+        <button id="midi-clear" class="btn quiet" type="button">Forget my mapping</button>
+      </div>
+    </div>
+    <button id="panic" class="btn quiet" type="button" title="Esc">Hush</button>
+  </header>
+
+  <div id="map-banner" hidden><span id="map-text">Click a pad, knob or button here, then press or move the one on your keyboard.</span><button id="map-done" class="btn" type="button">Done mapping</button></div>
+
+  <section class="stage">
+    <section class="deck" data-deck="left" aria-label="Left pads"></section>
+    <section class="centre" aria-label="Sound controls">
+      <div class="eye-wrap"><canvas id="eye" aria-hidden="true"></canvas><div id="count" aria-hidden="true"></div></div>
+      <div id="knobs"></div>
+      <div class="shaper">
+        <div class="armed"><span class="cap">Last sound</span><strong id="armed-name">–</strong><span class="cap">Piano keys play <b id="keys-name">–</b></span></div>
+        <button id="mutate" class="btn hot" type="button">Mutate</button>
+        <button id="reset" class="btn" type="button">Undo mutate</button>
+        <button id="keep" class="btn" type="button">Keep in My Pack</button>
+        <button id="unkeep" class="btn quiet" type="button" hidden>Remove from My Pack</button>
+        <span class="files"><button id="pack-save" class="btn quiet" type="button">Save pack file</button><button id="pack-load" class="btn quiet" type="button">Open pack file</button>
+        <input id="pack-file" type="file" accept=".json,application/json" hidden></span>
+      </div>
+    </section>
+    <section class="deck" data-deck="right" aria-label="Right pads"></section>
+  </section>
+
+  <section class="floor">
+    <section class="panel beat" aria-label="Drum beat">
+      <div class="phead"><h2>Drum beat</h2>
+        <label class="mini">Drums <select id="kit"></select></label>
+        <label class="mini">Swing <input id="swing" type="range" min="0" max="0.35" step="0.01"></label>
+        <span class="sp"></span>
+        <button id="beat-mute" class="btn small" type="button" aria-pressed="false">Mute beat</button>
+        <button id="grid-clear" class="btn small quiet" type="button">Clear</button></div>
+      <div id="grid"></div>
+    </section>
+    <section class="panel loops" aria-label="Loop layers">
+      <div class="phead"><h2>Loop layers</h2><span class="hint">Press ● and play. It loops for 4 bars.</span></div>
+      <div id="layers"></div>
+    </section>
+  </section>
+
+  <section id="piano" aria-label="Piano keys"></section>
+</main>
+
+<div id="wake" role="dialog" aria-modal="true" aria-labelledby="wake-title">
+  <div class="wake-in">
+    <p id="wake-title">Wubwood</p>
+    <p class="wake-sub">Hit pads, twist knobs, loop it, record it. Turn your speakers up.</p>
+    <div class="wake-btns">
+      <button id="wake-continue" type="button" hidden>Continue last jam</button>
+      <button id="wake-jam" type="button">Start jamming</button>
+      <button id="wake-learn" type="button">Teach me to make a beat</button>
+    </div>
+    <p id="wake-err" role="alert"></p>
+  </div>
+</div>
+
+<dialog id="take">
+  <h2>Your track</h2>
+  <audio id="take-audio" controls></audio>
+  <div class="row"><a id="take-save" class="btn hot" download="wubwood-track.wav">Save audio file</a><button id="take-close" class="btn" type="button">Close</button></div>
+</dialog>
+<dialog id="ask">
+  <h2>Replace your loops?</h2>
+  <p>Loading a starter beat clears the loops and drum beat you have now.</p>
+  <div class="row"><button id="ask-yes" class="btn hot" type="button">Replace them</button><button id="ask-no" class="btn" type="button">Keep mine</button></div>
+</dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script src="engine.js"></script>
+<script src="packs-drums.js"></script>
+<script src="packs-bass.js"></script>
+<script src="packs-melodic.js"></script>
+<script src="starters.js"></script>
+<script src="visuals.js"></script>
+<script src="core.js"></script>
+<script src="ui.js"></script>
+<script src="lesson.js"></script>
+</body>
+</html>
