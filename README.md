@@ -17,6 +17,7 @@ Every sound is made live in code. There are no samples, no installs and no accou
 - **5 loop layers** and a 16-step drum grid
 - **Mutate:** turn any sound into a new one, then keep it in your own pack and share the pack as a file
 - **Song builder:** save grooves as sections, line them up, set repeats and play the whole song
+- **Note shapes:** a Lissajous figure draws the notes you play. Notes that fit well make simple shapes
 - **Circle of fifths:** pick a key by ear and see which keys are easy to move to
 - **MIDI:** plug in keys, pads and sliders. Sliders claim a knob the first time you move them
 - **Teach me:** a nine-step lesson that goes from silence to a recorded drop
@@ -59,6 +60,7 @@ Plain HTML, CSS and JavaScript with no libraries and no build step.
 | `visuals.js` | The swamp (WebGL) and the eye |
 | `ui.js`, `lesson.js` | Controls and the guided lesson |
 | `song.js` | The song builder |
+| `lissajous.js` | The note shapes |
 | `circle.js` | The circle of fifths key picker |
 
 Artist names in the pack descriptions only describe the style. The sounds are original, and no artist is affiliated with this project.
