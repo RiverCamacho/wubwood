@@ -18,7 +18,16 @@
       <button id="bpm-down" class="nudge" type="button" aria-label="Slower">−</button>
       <input id="bpm" type="number" min="60" max="180" step="1" inputmode="numeric">
       <button id="bpm-up" class="nudge" type="button" aria-label="Faster">+</button></div>
-    <div class="field"><label for="key">Key</label><select id="key"></select></div>
+    <div class="field"><label for="key">Key</label><select id="key"></select>
+      <div id="circle-wrap" class="pop-wrap">
+        <button id="circle" class="btn" type="button" aria-expanded="false" aria-controls="circle-pop" title="Pick a key on the circle of fifths">Circle</button>
+        <div id="circle-pop" class="pop" hidden>
+          <h2>Circle of fifths</h2>
+          <div class="circle-box"><svg id="circle-svg" viewBox="-150 -150 300 300" role="radiogroup" aria-label="Keys on the circle of fifths"></svg><strong id="circle-key" aria-hidden="true"></strong></div>
+          <p id="circle-info" aria-live="polite"></p>
+          <p class="hint">Outside is major (happy), inside is minor (moody). Your loops follow the key you pick.</p>
+        </div>
+      </div></div>
     <div class="field"><label for="scale">Mood</label><select id="scale"></select></div>
     <label class="check"><input id="lock" type="checkbox"> Stay in key</label>
     <div class="field grow"><label for="starter">Starter beat</label><select id="starter"></select></div>
@@ -113,5 +122,6 @@
 <script src="core.js"></script>
 <script src="ui.js"></script>
 <script src="lesson.js"></script>
+<script src="circle.js"></script>
 </body>
 </html>

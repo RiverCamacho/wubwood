@@ -55,6 +55,15 @@ input[type=range]{accent-color:var(--lime);width:80px;height:18px}
 .seg{display:flex;align-items:center;gap:6px}.seg span{flex:1;color:var(--dim);font-size:13px}
 .seg button{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bark);font-weight:600}
 .seg button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#00231b}
+#circle-pop{right:auto;left:50%;transform:translateX(-50%);width:330px}
+.circle-box{position:relative}#circle-svg{display:block;width:100%}
+#circle-key{position:absolute;inset:0;display:grid;place-items:center;font:700 38px/1 var(--cond);color:var(--lime);pointer-events:none}
+.cw{cursor:pointer}.cw path{fill:hsl(var(--h) 38% 22%);stroke:transparent;stroke-width:2.5}
+.cw text{fill:var(--text);font:700 17px/1 var(--cond);text-anchor:middle;dominant-baseline:central;pointer-events:none}.cw.minor text{font-size:14px}
+.cw:hover path{fill:hsl(var(--h) 45% 32%)}
+.cw.near path{stroke:var(--amber);fill:hsl(var(--h) 48% 30%)}
+.cw.on path{fill:var(--lime)}.cw.on text{fill:#142000}
+.cw:focus-visible{outline:none}.cw:focus-visible path{stroke:var(--mint);stroke-width:4}
 #map-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:10px;background:var(--mint);color:#00231b;font-weight:600}
 
 .stage{display:grid;grid-template-columns:minmax(300px,1fr) minmax(480px,1.35fr) minmax(300px,1fr);gap:12px;min-height:0}

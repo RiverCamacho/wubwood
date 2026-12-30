@@ -410,7 +410,7 @@
 
   /* ---------- start ---------- */
   function build() {
-    NOTE.forEach((n, i) => $('#key').append(opt(i, n)));
+    NOTE.forEach((n, i) => $('#key').append(opt(i, n[1] ? n[0] + '♯ / ' + NOTE[i + 1][0] + '♭' : n)));
     for (const s of Object.keys(W.SCALES)) $('#scale').append(opt(s, MOOD[s] || s));
     $('#starter').append(opt('', 'Pick one…'), ...(W.STARTERS || []).map(s => opt(s.id, `${s.name} (${s.bpm})`)), opt('_empty', 'Empty: start from scratch'));
     for (const id of W.PACK_ORDER) if (W.PACKS[id] && W.PACKS[id].kind === 'drums') $('#kit').append(opt(id, W.PACKS[id].name));
