@@ -248,7 +248,7 @@
   function drawCapture() {
     const b = $('#record'); b.classList.toggle('on', core.capturing); clearInterval(recTimer);
     const show = () => { const s = Math.floor((performance.now() - recT0) / 1000); $('#record .lbl').textContent = `Stop ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-    if (core.capturing) { recT0 = performance.now(); show(); recTimer = setInterval(show, 500); } else $('#record .lbl').textContent = 'Record track';
+    if (core.capturing) { recT0 = recT0 || performance.now(); show(); recTimer = setInterval(show, 500); } else { recT0 = 0; $('#record .lbl').textContent = 'Record track'; }
   }
 
   function drawMidi() {
