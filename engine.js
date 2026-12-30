@@ -50,6 +50,7 @@
       this.scale = 'Minor';
       this.mono = {};
       this.active = new Set();
+      this.notes = [];                                   // pitched notes that are sounding or about to
       this._curves = {};
       this._buildNoise();
       this._buildLfoWaves();
@@ -206,7 +207,22 @@
       const o = Object.assign({ time: this.ctx.currentTime, vel: 1, dur: null, src: 'live' }, opts);
       o.time = Math.max(o.time, this.ctx.currentTime);
       const p = Object.assign({}, DEF[sound.k], sound.p);
-      return this['_' + sound.k](p, o) || { release() {} };
+      const h = this['_' + sound.k](p, o) || { release() {} };
+      if (sound.k === 'bass') this._track(this._notes(p, o).slice(0, 1), o.time, h, Infinity);
+      else if (sound.k === 'tone') this._track(this._notes(p, o), o.time, h, Infinity);
+      else if (sound.k === 'mallet') this._track(this._notes(p, o), o.time, h, o.time + p.dec * 0.5);
+      return h;
+    }
+
+    /* Remembers which notes sound when, for anything that wants to draw them. */
+    _track(midis, t, h, end) {
+      if (this.notes.length > 160) this.sounding(this.ctx.currentTime - 1);
+      for (const midi of midis) this.notes.push({ midi, t, h, end });
+    }
+    /* Notes sounding at a moment, lowest first: [{ midi, t }]. Forgets the ones that are over. */
+    sounding(now) {
+      this.notes = this.notes.filter(n => Math.min(n.end, n.h.end == null ? Infinity : n.h.end) > now);
+      return this.notes.filter(n => n.t <= now).sort((a, b) => a.midi - b.midi);
     }
 
     _noise(t, stop) {

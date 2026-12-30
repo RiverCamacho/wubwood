@@ -248,7 +248,7 @@
   function drawCapture() {
     const b = $('#record'); b.classList.toggle('on', core.capturing); clearInterval(recTimer);
     const show = () => { const s = Math.floor((performance.now() - recT0) / 1000); $('#record .lbl').textContent = `Stop ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-    if (core.capturing) { recT0 = performance.now(); show(); recTimer = setInterval(show, 500); } else $('#record .lbl').textContent = 'Record track';
+    if (core.capturing) { recT0 = recT0 || performance.now(); show(); recTimer = setInterval(show, 500); } else { recT0 = 0; $('#record .lbl').textContent = 'Record track'; }
   }
 
   function drawMidi() {
@@ -309,9 +309,10 @@
   /* ---------- controls ---------- */
   function download(blob, name) { const a = el('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 
-  function askReplace() {
-    if (!dirty || !(core.layers.some(l => l.ev.length) || W.ROWS.some(r => core.grid[r].some(v => v > 0)))) return Promise.resolve(true);
+  function askReplace(what) {
+    if (!dirty || !core.hasGroove() || core.grooveSaved()) return Promise.resolve(true);
     const d = $('#ask');
+    $('#ask-what').textContent = what || 'Loading a starter beat clears the loops and drum beat you have now.';
     return new Promise(res => { let ok = false; $('#ask-yes').onclick = () => { ok = true; d.close(); }; $('#ask-no').onclick = () => d.close(); d.onclose = () => res(ok); d.showModal(); });
   }
 
@@ -410,7 +411,7 @@
 
   /* ---------- start ---------- */
   function build() {
-    NOTE.forEach((n, i) => $('#key').append(opt(i, n)));
+    NOTE.forEach((n, i) => $('#key').append(opt(i, n[1] ? n[0] + '♯ / ' + NOTE[i + 1][0] + '♭' : n)));
     for (const s of Object.keys(W.SCALES)) $('#scale').append(opt(s, MOOD[s] || s));
     $('#starter').append(opt('', 'Pick one…'), ...(W.STARTERS || []).map(s => opt(s.id, `${s.name} (${s.bpm})`)), opt('_empty', 'Empty: start from scratch'));
     for (const id of W.PACK_ORDER) if (W.PACKS[id] && W.PACKS[id].kind === 'drums') $('#kit').append(opt(id, W.PACKS[id].name));
@@ -433,7 +434,7 @@
       drawAll();
       $('#rig').inert = false; document.body.classList.remove('asleep'); $('#wake').classList.add('gone');
       setTimeout(() => $('#wake').remove(), 600);
-      W.app = { core, visuals, toast };
+      W.app = { core, visuals, toast, askReplace };
       window.dispatchEvent(new Event('wub:ready'));
       if (mode === 'learn' && W.Lesson) W.Lesson.start();
       Promise.resolve(core.connectMidi()).catch(() => {});

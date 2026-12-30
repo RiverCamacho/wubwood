@@ -18,12 +18,22 @@
       <button id="bpm-down" class="nudge" type="button" aria-label="Slower">−</button>
       <input id="bpm" type="number" min="60" max="180" step="1" inputmode="numeric">
       <button id="bpm-up" class="nudge" type="button" aria-label="Faster">+</button></div>
-    <div class="field"><label for="key">Key</label><select id="key"></select></div>
+    <div class="field"><label for="key">Key</label><select id="key"></select>
+      <div id="circle-wrap" class="pop-wrap">
+        <button id="circle" class="btn" type="button" aria-expanded="false" aria-controls="circle-pop" title="Pick a key on the circle of fifths">Circle</button>
+        <div id="circle-pop" class="pop" hidden>
+          <h2>Circle of fifths</h2>
+          <div class="circle-box"><svg id="circle-svg" viewBox="-150 -150 300 300" role="radiogroup" aria-label="Keys on the circle of fifths"></svg><strong id="circle-key" aria-hidden="true"></strong></div>
+          <p id="circle-info" aria-live="polite"></p>
+          <p class="hint">Outside is major (happy), inside is minor (moody). Your loops follow the key you pick.</p>
+        </div>
+      </div></div>
     <div class="field"><label for="scale">Mood</label><select id="scale"></select></div>
     <label class="check"><input id="lock" type="checkbox"> Stay in key</label>
     <div class="field grow"><label for="starter">Starter beat</label><select id="starter"></select></div>
     <button id="record" class="btn rec-main" type="button"><span class="ico" aria-hidden="true"></span><span class="lbl">Record track</span></button>
     <button id="learn" class="btn" type="button">Teach me</button>
+    <label class="check switch"><input id="theory-on" type="checkbox" role="switch"> Lesson mode</label>
     <div class="pop-wrap">
       <button id="midi" class="btn" type="button" aria-expanded="false" aria-controls="midi-pop"><span class="dot" aria-hidden="true"></span><span class="lbl">MIDI</span></button>
       <div id="midi-pop" class="pop" hidden>
@@ -42,10 +52,18 @@
 
   <div id="map-banner" hidden><span id="map-text">Click a pad, knob or button here, then press or move the one on your keyboard.</span><button id="map-done" class="btn" type="button">Done mapping</button></div>
 
+  <section id="theory" class="panel" aria-label="Music theory lessons" hidden>
+    <ol id="tl-nav"></ol>
+    <div class="tl-main"><h2 id="tl-title"></h2><p id="tl-body"></p></div>
+    <div class="tl-do"><div id="tl-demos"></div><p id="tl-try" aria-live="polite"></p></div>
+    <button id="tl-next" class="btn small" type="button">Next lesson</button>
+  </section>
+
   <section class="stage">
     <section class="deck" data-deck="left" aria-label="Left pads"></section>
     <section class="centre" aria-label="Sound controls">
-      <div class="eye-wrap"><canvas id="eye" aria-hidden="true"></canvas><div id="count" aria-hidden="true"></div></div>
+      <div class="eye-wrap"><canvas id="eye" aria-hidden="true"></canvas><div id="count" aria-hidden="true"></div>
+        <figure id="liss" aria-hidden="true"><canvas></canvas><figcaption></figcaption></figure></div>
       <div id="knobs"></div>
       <div class="shaper">
         <div class="armed"><span class="cap">Last sound</span><strong id="armed-name">–</strong><span class="cap">Piano keys play <b id="keys-name">–</b></span></div>
@@ -76,6 +94,17 @@
     </section>
   </section>
 
+  <section id="song" class="panel" aria-label="Song builder">
+    <div class="song-col">
+      <div class="phead"><h2>Sections</h2><button id="sec-save" class="btn small hot" type="button">Save this groove</button><span class="hint">Mute layers first to make an intro or a breakdown.</span></div>
+      <div id="secs" class="strip"></div>
+    </div>
+    <div class="song-col">
+      <div class="phead"><h2>Song</h2><button id="song-play" class="btn small" type="button">Play song</button><span id="song-len" class="hint"></span></div>
+      <ol id="blocks" class="strip"></ol>
+    </div>
+  </section>
+
   <section id="piano" aria-label="Piano keys"></section>
 </main>
 
@@ -99,7 +128,7 @@
 </dialog>
 <dialog id="ask">
   <h2>Replace your loops?</h2>
-  <p>Loading a starter beat clears the loops and drum beat you have now.</p>
+  <p id="ask-what">Loading a starter beat clears the loops and drum beat you have now.</p>
   <div class="row"><button id="ask-yes" class="btn hot" type="button">Replace them</button><button id="ask-no" class="btn" type="button">Keep mine</button></div>
 </dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
@@ -113,5 +142,9 @@
 <script src="core.js"></script>
 <script src="ui.js"></script>
 <script src="lesson.js"></script>
+<script src="lissajous.js"></script>
+<script src="circle.js"></script>
+<script src="song.js"></script>
+<script src="theory.js"></script>
 </body>
 </html>

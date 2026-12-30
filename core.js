@@ -1,4 +1,4 @@
-/* Wubwood core: transport, beat grid, loop layers, MIDI, My Pack, track recording. No DOM. */
+/* Wubwood core: transport, beat grid, loop layers, song, MIDI, My Pack, track recording. No DOM. */
 (function () {
   'use strict';
   const Wub = window.Wub = window.Wub || {};
@@ -19,9 +19,11 @@
   ];
 
   const LOOP = 64, BAR = 16, LAYERS = 5, AHEAD = 0.12, TICK = 25, MAX_CAPTURE_MIN = 30;
+  const MAX_SECTIONS = 24, MAX_BLOCKS = 64, MAX_REPS = 16;
   const PITCHED = { bass: 1, tone: 1, mallet: 1, fx: 1 }, HELD = { bass: 1, tone: 1 };
   const VEL = { '.': 0, o: 0.45, x: 0.8, X: 1 };
-  const STORE = { session: 'wubwood.session', mine: 'wubwood.mine', prev: 'wubwood.mine.prev', map: 'wubwood.midimap' };
+  const STORE = { session: 'wubwood.session', mine: 'wubwood.mine', prev: 'wubwood.mine.prev', map: 'wubwood.midimap', song: 'wubwood.song' };
+  const GROOVE = ['bpm', 'key', 'scale', 'swing', 'kit', 'grid', 'beatMuted', 'layers'];   // what a section remembers
 
   /* ---------- storage ---------- */
   const store = {
@@ -149,6 +151,9 @@
       this._mine = Array.from({ length: 16 }, (_, i) => (Array.isArray(mine) && mine[i] ? trySound(mine[i]) : null));
       Wub.PACKS.mine = { id: 'mine', name: 'My Pack', blurb: 'Sounds you kept. Yours to save and share.', hue: 46, kind: 'weird', sounds: this._mine };
 
+      this.song = this._loadSong();                      // { sections: [{ id, name, hue, g }], order: [{ id, reps }] }
+      this._run = null;                                  // set while the song plays
+
       this._map = {};
       const map = store.get(STORE.map);
       if (isObj(map)) for (const id of Object.keys(map)) { const t = this._cleanTarget(map[id]); if (t) this._map[id] = t; }
@@ -186,7 +191,11 @@
     _emit(ev, data) {
       for (const fn of [...(this._fns[ev] || [])]) { try { fn(data || {}); } catch (e) { console.error(e); } }
     }
-    _change(what, save) { this._emit('change', { what }); if (save) this._touch(); }
+    _change(what, save) {
+      this._emit('change', { what });
+      if (save) this._touch();
+      if (save && this._run && !this._run.told) { this._run.told = true; this._toast('Changes made while the song plays are just for now. Open a section to keep them.'); }
+    }
     _toast(msg) { this._emit('toast', { msg }); }
 
     /* ---------- sounds ---------- */
@@ -284,16 +293,18 @@
       this._tick();
     }
 
-    _stop() {
+    /* ringOut lets the last notes fade instead of cutting them. */
+    _stop(ringOut) {
       this.playing = false;
       const counting = this._queue.some(q => q.ev === 'count');
       this._queue = [];
       for (const r of this._held.values()) this._finish(r);
       const wasRec = this.layers.some(l => l.rec);
       for (const l of this.layers) { l.rec = false; for (const e of l.ev) delete e.from; }
-      this._cut();
+      if (ringOut) this._fired = []; else this._cut();
       this.step = 0; this.loopStep = 0; this._hist = [];
       if (counting) this._emit('count', { n: 0 });
+      if (this._run) this._endRun();
       this._change('transport');
       if (wasRec) this._change('layers', true);
     }
@@ -313,7 +324,8 @@
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
       if (this.playing) {
-        while (this._nextTime < now + AHEAD) {
+        while (this._nextTime < now + AHEAD && !(this._run && this._run.done)) {
+          if (this._run && mod(this._nextAbs, LOOP) === 0 && !this._advance()) break;
           const dur = this._dur, late = this._nextTime < now - 0.03;   // after sleep, catch up silently
           if (!late) this._schedule(this._nextAbs, this._nextTime, dur);
           this._hist.push({ abs: this._nextAbs, time: this._nextTime, dur });
@@ -330,6 +342,7 @@
           for (const q of due) {
             if (q.ev === 'step') { this.step = q.data.step; this.loopStep = q.data.loopStep; }
             this._emit(q.ev, q.data);
+            if (q.ev === 'songend') { this._stop(true); break; }
           }
         }
       }
@@ -343,7 +356,7 @@
       this._at(t, 'step', { step, loopStep: loop, time: t });
       if (!this.beatMuted) {
         for (const row of Wub.ROWS) {
-          const v = this.grid[row][step], s = v > 0 && this._soundOf(this.kit, row);
+          const v = this.grid[row][step], s = v > 0 && ((this._run && this._run.drums[row]) || this._soundOf(this.kit, row));
           if (!s) continue;
           this.engine.play(s, { time: t, vel: v, dur, src: 'grid' + row });
           this._ping(t, this.kit, row, v);
@@ -415,6 +428,7 @@
     toggleRec(i) {
       const l = this.layers[i];
       if (!l || !this.engine) return;
+      if (this._run) { this._toast('Stop the song before you record a loop.'); return; }
       const on = !l.rec;
       for (const r of this._held.values()) this._finish(r);
       for (const x of this.layers) x.rec = false;
@@ -467,7 +481,7 @@
       if (this.engine) this.engine.scale = s;
       this._change('key', true);
     }
-    setLock(b) { this.lock = !!b; this._change('key', true); }
+    setLock(b) { this.lock = !!b; this._change('key'); this._touch(); }
     setSwing(v) { if (Number.isFinite(+v)) { this.swing = clamp(+v, 0, 0.35); this._change('tempo', true); } }
     setKit(id) { if (has(Wub.PACKS, id)) { this.kit = id; this._change('kit', true); } }
     setCell(row, step, vel) {
@@ -495,6 +509,7 @@
     loadStarter(id) {
       const st = (Wub.STARTERS || []).find(x => x.id === id);
       if (!st) return false;
+      if (this._run) this._stop();
       for (const r of this._held.values()) r.ev = null;
       this._cut();
       this.bpm = Math.round(clamp(+st.bpm || 140, 60, 180));
@@ -525,11 +540,139 @@
     }
 
     clearAll() {
+      if (this._run) this._stop();
       this.grid = this._emptyGrid(); this.beatMuted = false;
       for (const r of this._held.values()) r.ev = null;
       this._cut();
       this.layers = this.layers.map((l, i) => Object.assign(this._emptyLayer(i), { rec: l.rec }));
       this._change('all', true);
+    }
+
+    /* ---------- song: grooves saved as sections, lined up with repeats ---------- */
+    get songPlaying() { return !!this._run; }
+    section(id) { return this.song.sections.find(s => s.id === id) || null; }
+    _songBusy() { if (this._run) this._toast('Stop the song before you change it.'); return !!this._run; }
+    _songChanged() {
+      if (!store.set(STORE.song, Object.assign({ v: 1 }, this.song))) this._toast('This browser is out of space, so your song won’t be here next time.');
+      this._emit('song', { i: -1 });
+    }
+
+    hasGroove() { return this.layers.some(l => l.ev.length) || Wub.ROWS.some(r => this.grid[r].some(v => v > 0)); }
+    /* Is the groove in the editor already safe in a section? */
+    grooveSaved() { const g = JSON.stringify(this._packGroove(this)); return this.song.sections.some(s => JSON.stringify(s.g) === g); }
+
+    saveSection(name) {
+      if (this._songBusy()) return null;
+      if (!this.hasGroove()) { this._toast('Nothing to save yet. Add some drums or a loop first.'); return null; }
+      const list = this.song.sections;
+      if (list.length >= MAX_SECTIONS) { this._toast('That’s the most sections a song can have. Delete one first.'); return null; }
+      let n = 0; const auto = () => 'Part ' + String.fromCharCode(65 + n);
+      while (list.some(s => s.name === auto())) n++;
+      let id; do id = 's' + Math.random().toString(36).slice(2, 10); while (this.section(id));
+      list.push({ id, name: cleanName(name, auto(), 18), hue: Math.round(mod(80 + (list.length ? list[list.length - 1].hue - 80 + 137.5 : 0), 360)), g: this._packGroove(this) });
+      this._songChanged();
+      return id;
+    }
+    updateSection(id) {
+      const s = this.section(id);
+      if (!s || this._songBusy()) return false;
+      if (!this.hasGroove()) { this._toast('The groove is empty, so ' + s.name + ' was left as it is.'); return false; }
+      s.g = this._packGroove(this); this._songChanged();
+      return true;
+    }
+    openSection(id) {
+      const s = this.section(id);
+      if (!s) return false;
+      if (this._run) this._stop();
+      for (const r of this._held.values()) r.ev = null;
+      this._cut();
+      const g = this._cleanGroove(s.g);
+      for (const row of Wub.ROWS) { const k = g.kit + ':' + row; if (g.drums[row]) this._over[k] = g.drums[row]; else delete this._over[k]; }
+      this._useGroove(g);
+      if (this.playing) this._nextAbs = 0;
+      this._change('all', true);
+      return true;
+    }
+    renameSection(id, name) { const s = this.section(id); if (s) { s.name = cleanName(name, s.name, 18); this._songChanged(); } }
+    removeSection(id) {
+      if (this._songBusy() || !this.section(id)) return;
+      this.song.sections = this.song.sections.filter(s => s.id !== id);
+      this.song.order = this.song.order.filter(b => b.id !== id);
+      this._songChanged();
+    }
+    addBlock(id, reps) {
+      if (this._songBusy() || !this.section(id)) return false;
+      if (this.song.order.length >= MAX_BLOCKS) { this._toast('The song is full. Use repeats to make it longer.'); return false; }
+      this.song.order.push({ id, reps: clamp(Math.round(reps) || 1, 1, MAX_REPS) }); this._songChanged();
+      return true;
+    }
+    moveBlock(from, to) {
+      const o = this.song.order;
+      if (!o[from] || !o[to] || from === to || this._songBusy()) return;
+      o.splice(to, 0, o.splice(from, 1)[0]); this._songChanged();
+    }
+    setReps(i, n) {
+      const b = this.song.order[i];
+      if (!b || this._songBusy()) return;
+      b.reps = clamp(Math.round(n) || 1, 1, MAX_REPS); this._songChanged();
+    }
+    removeBlock(i) { if (this.song.order[i] && !this._songBusy()) { this.song.order.splice(i, 1); this._songChanged(); } }
+    songLength() {
+      let bars = 0, sec = 0;
+      for (const b of this.song.order) { const s = this.section(b.id); if (s) { bars += b.reps * LOOP / BAR; sec += b.reps * LOOP * 15 / s.g.bpm; } }
+      return { bars, sec };
+    }
+
+    /* Plays the line-up from block `from`. The groove being worked on is set aside and comes back when the song stops. */
+    playSong(from) {
+      if (!this.engine) return false;
+      if (this.playing) this._stop();
+      const i = clamp(from | 0, 0, Math.max(0, this.song.order.length - 1));
+      if (!this.song.order.length) { this._toast('Add a section to the song first.'); return false; }
+      const stash = {}; for (const k of GROOVE) stash[k] = this[k];
+      this._run = { i, rep: -1, drums: {}, stash, done: false, told: false };
+      this._play(false);
+      return true;
+    }
+    /* Called as each 4-bar pass is about to be scheduled. False once the song is over. */
+    _advance() {
+      const run = this._run, order = this.song.order, fresh = run.rep < 0;
+      run.rep++;
+      const next = run.rep >= order[run.i].reps;
+      if (next) { run.i++; run.rep = 0; }
+      if (run.i >= order.length) { run.done = true; this._at(this._nextTime, 'songend'); return false; }
+      if (fresh || next) {
+        const g = this._cleanGroove(this.section(order[run.i].id).g);
+        run.drums = {};
+        for (const row of Wub.ROWS) run.drums[row] = g.drums[row] || this._base(g.kit, row);
+        this._useGroove(g);
+        this._at(this._nextTime, 'change', { what: 'all' });
+      }
+      this._at(this._nextTime, 'song', { i: run.i, rep: run.rep });
+      return true;
+    }
+    _endRun() {
+      const stash = this._run.stash;
+      this._run = null;
+      this._useGroove(stash);
+      this._change('all');
+      this._emit('song', { i: -1 });
+    }
+    _useGroove(g) {
+      for (const k of GROOVE) this[k] = g[k];
+      if (this.engine) { this.engine.setBpm(this.bpm); this.engine.key = this.key; this.engine.scale = this.scale; }
+    }
+    _loadSong() {
+      const s = store.get(STORE.song), song = { sections: [], order: [] };
+      if (!isObj(s) || s.v !== 1) return song;
+      for (const x of Array.isArray(s.sections) ? s.sections.slice(0, MAX_SECTIONS) : []) {
+        if (!isObj(x) || !isObj(x.g) || typeof x.id !== 'string' || !/^s[a-z0-9]{1,12}$/.test(x.id) || song.sections.some(y => y.id === x.id)) continue;
+        song.sections.push({ id: x.id, name: cleanName(x.name, 'Part', 18), hue: Number.isFinite(x.hue) ? mod(x.hue, 360) : 80, g: this._packGroove(this._cleanGroove(x.g)) });
+      }
+      for (const b of Array.isArray(s.order) ? s.order.slice(0, MAX_BLOCKS) : []) {
+        if (isObj(b) && song.sections.some(x => x.id === b.id)) song.order.push({ id: b.id, reps: clamp(Math.round(b.reps) || 1, 1, MAX_REPS) });
+      }
+      return song;
     }
 
     /* ---------- shaping sounds and My Pack ---------- */
@@ -773,7 +916,8 @@
 
     /* ---------- autosave ---------- */
     _touch() { clearTimeout(this._saveT); this._saveT = setTimeout(() => this._save(), 600); }
-    _save() {
+    /* A groove as plain data that can be stored. */
+    _packGroove(g) {
       const ev = e => {
         const o = { t: e.t, d: e.d, v: +e.v.toFixed(3), pk: e.pk, pad: e.pad };
         if (e.deg != null) o.deg = e.deg;
@@ -781,33 +925,30 @@
         if (e.s !== this._base(e.pk, e.pad) || e.pk === 'mine') o.s = e.s;   // only altered sounds need storing
         return o;
       };
-      const { bpm, key, scale, lock, swing, kit, grid, beatMuted, macros, decks, midiDeck } = this;
-      store.set(STORE.session, {
-        v: 1, bpm, key, scale, lock, swing, kit, grid, beatMuted, macros, decks, midiDeck, over: this._over, armed: this._armed,
-        layers: this.layers.map(l => ({ name: l.name, muted: l.muted, ev: l.ev.map(ev) })),
-      });
+      const drums = {}, grid = {};
+      for (const r of Wub.ROWS) {
+        grid[r] = g.grid[r].slice();
+        const s = g.drums ? g.drums[r] : this._over[g.kit + ':' + r];
+        if (s) drums[r] = s;                               // this kit piece was mutated
+      }
+      const { bpm, key, scale, swing, kit, beatMuted } = g;
+      return { bpm, key, scale, swing, kit, beatMuted, grid, drums, layers: g.layers.map(l => ({ name: l.name, muted: l.muted, ev: l.ev.map(ev) })) };
     }
-    hasSession() { const s = store.get(STORE.session); return isObj(s) && s.v === 1 && Array.isArray(s.layers); }
-
-    restoreSession() {
-      const s = store.get(STORE.session);
-      if (!this.hasSession()) return false;
-      const n = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
-      if (this.playing) this._stop();
-      this.bpm = Math.round(clamp(n(s.bpm, 140), 60, 180)); this.key = mod(Math.round(n(s.key, 5)), 12);
-      this.scale = has(Wub.SCALES, s.scale) ? s.scale : 'Minor';
-      this.lock = s.lock !== false; this.swing = clamp(n(s.swing, 0), 0, 0.35); this.beatMuted = s.beatMuted === true;
-      const pack = (id, d) => (typeof id === 'string' && has(Wub.PACKS, id) ? id : d);
-      this.kit = pack(s.kit, this.kit);
-      if (isObj(s.decks)) this.decks = { left: pack(s.decks.left, 'deep140'), right: pack(s.decks.right, 'wobble') };
-      this.midiDeck = s.midiDeck === 'right' ? 'right' : 'left';
-      this.grid = this._emptyGrid();
-      if (isObj(s.grid)) for (const r of Wub.ROWS) if (Array.isArray(s.grid[r])) for (let i = 0; i < BAR; i++) this.grid[r][i] = clamp(n(s.grid[r][i], 0), 0, 1);
-      this._over = {};
-      if (isObj(s.over)) for (const k of Object.keys(s.over)) { const c = /^[a-z0-9]+:\d+$/.test(k) && trySound(s.over[k]); if (c) this._over[k] = c; }
-      if (isObj(s.armed) && Number.isInteger(s.armed.pad) && pack(s.armed.pk)) this._armed = { pk: s.armed.pk, pad: s.armed.pad, deck: s.armed.deck === 'left' ? 'left' : 'right' };
-      this.layers = Array.from({ length: LAYERS }, (_, i) => {
-        const l = this._emptyLayer(i), src = s.layers[i];
+    /* The reverse: whatever was stored becomes a safe, playable groove. */
+    _cleanGroove(s) {
+      const n = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d), g = {};
+      g.bpm = Math.round(clamp(n(s.bpm, 140), 60, 180)); g.key = mod(Math.round(n(s.key, 5)), 12);
+      g.scale = has(Wub.SCALES, s.scale) ? s.scale : 'Minor';
+      g.swing = clamp(n(s.swing, 0), 0, 0.35); g.beatMuted = s.beatMuted === true;
+      g.kit = typeof s.kit === 'string' && has(Wub.PACKS, s.kit) ? s.kit : 'deep140';
+      g.grid = this._emptyGrid(); g.drums = {};
+      for (const r of Wub.ROWS) {
+        if (isObj(s.grid) && Array.isArray(s.grid[r])) for (let i = 0; i < BAR; i++) g.grid[r][i] = clamp(n(s.grid[r][i], 0), 0, 1);
+        const d = isObj(s.drums) && s.drums[r] && trySound(s.drums[r]);
+        if (d) g.drums[r] = d;
+      }
+      g.layers = Array.from({ length: LAYERS }, (_, i) => {
+        const l = this._emptyLayer(i), src = Array.isArray(s.layers) && s.layers[i];
         if (!isObj(src)) return l;
         l.name = cleanName(src.name, l.name, 24); l.muted = src.muted === true;
         for (const e of Array.isArray(src.ev) ? src.ev.slice(0, 2000) : []) {
@@ -821,7 +962,29 @@
         }
         return l;
       });
-      if (this.engine) { this.engine.setBpm(this.bpm); this.engine.key = this.key; this.engine.scale = this.scale; }
+      return g;
+    }
+
+    _save() {
+      const { lock, macros, decks, midiDeck } = this;
+      // While the song plays, the groove being worked on is the one set aside.
+      store.set(STORE.session, Object.assign({ v: 1, lock, macros, decks, midiDeck, over: this._over, armed: this._armed }, this._packGroove(this._run ? this._run.stash : this)));
+    }
+    hasSession() { const s = store.get(STORE.session); return isObj(s) && s.v === 1 && Array.isArray(s.layers); }
+
+    restoreSession() {
+      const s = store.get(STORE.session);
+      if (!this.hasSession()) return false;
+      const n = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+      if (this.playing) this._stop();
+      this.lock = s.lock !== false;
+      const pack = (id, d) => (typeof id === 'string' && has(Wub.PACKS, id) ? id : d);
+      if (isObj(s.decks)) this.decks = { left: pack(s.decks.left, 'deep140'), right: pack(s.decks.right, 'wobble') };
+      this.midiDeck = s.midiDeck === 'right' ? 'right' : 'left';
+      this._over = {};
+      if (isObj(s.over)) for (const k of Object.keys(s.over)) { const c = /^[a-z0-9]+:\d+$/.test(k) && trySound(s.over[k]); if (c) this._over[k] = c; }
+      if (isObj(s.armed) && Number.isInteger(s.armed.pad) && pack(s.armed.pk)) this._armed = { pk: s.armed.pk, pad: s.armed.pad, deck: s.armed.deck === 'left' ? 'left' : 'right' };
+      this._useGroove(this._cleanGroove(s));
       if (isObj(s.macros)) for (const m of Wub.MACROS) this.setMacro(m.id, n(s.macros[m.id], m.def));
       this._change('all');
       this._emit('sound', this.armed);
