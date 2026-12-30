@@ -187,11 +187,15 @@ dialog::backdrop{background:#07100dcc}
 dialog h2{font-size:24px;margin-bottom:12px}
 dialog audio{width:100%}
 dialog .row{display:flex;gap:8px;margin-top:16px}
-#toasts{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:50;display:grid;gap:6px;justify-items:center;pointer-events:none}
+#toasts{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:50;display:grid;gap:6px;justify-items:center;pointer-events:none}
 .toast{padding:9px 15px;border-radius:10px;background:var(--text);color:#0b1a13;font-weight:600;max-width:88vw}
 
-@media (min-width:1181px) and (max-height:770px){
-  #rig{gap:7px;padding-block:7px}.cell{height:16px}.lane{height:20px}.layer .rec{height:22px}#piano{height:62px}.eye-wrap{min-height:120px}
+@media (min-width:1181px) and (max-height:900px){
+  #rig{gap:7px;padding-block:7px;grid-template-rows:auto auto auto minmax(310px,1fr) auto auto auto}.pads{grid-template-rows:repeat(4,minmax(56px,1fr))}.panel{padding-block:5px 6px}.phead{margin-bottom:4px}.cell{height:16px}.lane{height:20px}.layer .rec{height:22px}#piano{height:62px}.eye-wrap{min-height:120px}
+}
+@media (min-width:1181px) and (max-width:1540px){
+  .bar{gap:5px}.bar .btn{padding:0 9px}.logo{font-size:23px;margin-right:2px}#scale{width:128px}.field.grow{flex-basis:165px}
+  .tempo label,label[for=scale]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media (max-width:1180px){
   #rig{grid-template-rows:none}
@@ -203,6 +207,7 @@ dialog .row{display:flex;gap:8px;margin-top:16px}
   .cell{height:26px}.lane,.layer .rec{height:30px}#piano{height:110px}
 }
 @media (max-width:760px){
+  #circle-pop{position:fixed;top:auto;bottom:8px;width:min(330px,calc(100vw - 16px))}
   .stage{grid-template-columns:minmax(0,1fr)}#knobs{grid-template-columns:repeat(4,1fr)}.phead{flex-wrap:wrap}
   .grow-row{grid-template-columns:50px repeat(16,minmax(0,1fr));gap:2px}
   .layer{grid-template-columns:30px 44px minmax(0,1fr) auto auto auto}
