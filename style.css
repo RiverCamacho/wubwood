@@ -166,7 +166,7 @@ input[type=range]{accent-color:var(--lime);width:80px;height:18px}
 .pk.b{height:60%;background:#101d17;border-color:#000;border-radius:0 0 5px 5px;z-index:1}
 .pk.in::after{content:"";position:absolute;left:50%;bottom:7px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#3c8a6f}
 .pk.b.in::after{background:var(--mint)}
-.pk.root::after{background:#d96a00;width:10px;height:10px;margin-left:-5px}
+.pk.w.root::after,.pk.b.root::after{background:#d96a00;width:10px;height:10px;margin-left:-5px}
 .pk.down{background:var(--lime)}
 
 .mapping .pad,.mapping .knob,.mapping #play,.mapping .rec,.mapping #mutate{outline:2px dashed var(--mint);outline-offset:-2px;cursor:pointer}
