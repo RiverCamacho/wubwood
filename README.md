@@ -21,6 +21,7 @@ Every sound is made live in code. There are no samples, no installs and no accou
 - **Circle of fifths:** pick a key by ear and see which keys are easy to move to
 - **MIDI:** plug in keys, pads and sliders. Sliders claim a knob the first time you move them
 - **Teach me:** a nine-step lesson that goes from silence to a recorded drop
+- **Lesson mode:** flip the switch for seven short music theory lessons you can hear and try
 - **Track recording** to a WAV file
 
 ## Run it on your own computer
@@ -62,5 +63,6 @@ Plain HTML, CSS and JavaScript with no libraries and no build step.
 | `song.js` | The song builder |
 | `lissajous.js` | The note shapes |
 | `circle.js` | The circle of fifths key picker |
+| `theory.js` | Lesson mode |
 
 Artist names in the pack descriptions only describe the style. The sounds are original, and no artist is affiliated with this project.

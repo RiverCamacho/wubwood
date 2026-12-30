@@ -33,6 +33,7 @@
     <div class="field grow"><label for="starter">Starter beat</label><select id="starter"></select></div>
     <button id="record" class="btn rec-main" type="button"><span class="ico" aria-hidden="true"></span><span class="lbl">Record track</span></button>
     <button id="learn" class="btn" type="button">Teach me</button>
+    <label class="check switch"><input id="theory-on" type="checkbox" role="switch"> Lesson mode</label>
     <div class="pop-wrap">
       <button id="midi" class="btn" type="button" aria-expanded="false" aria-controls="midi-pop"><span class="dot" aria-hidden="true"></span><span class="lbl">MIDI</span></button>
       <div id="midi-pop" class="pop" hidden>
@@ -50,6 +51,13 @@
   </header>
 
   <div id="map-banner" hidden><span id="map-text">Click a pad, knob or button here, then press or move the one on your keyboard.</span><button id="map-done" class="btn" type="button">Done mapping</button></div>
+
+  <section id="theory" class="panel" aria-label="Music theory lessons" hidden>
+    <ol id="tl-nav"></ol>
+    <div class="tl-main"><h2 id="tl-title"></h2><p id="tl-body"></p></div>
+    <div class="tl-do"><div id="tl-demos"></div><p id="tl-try" aria-live="polite"></p></div>
+    <button id="tl-next" class="btn small" type="button">Next lesson</button>
+  </section>
 
   <section class="stage">
     <section class="deck" data-deck="left" aria-label="Left pads"></section>
@@ -137,5 +145,6 @@
 <script src="lissajous.js"></script>
 <script src="circle.js"></script>
 <script src="song.js"></script>
+<script src="theory.js"></script>
 </body>
 </html>
