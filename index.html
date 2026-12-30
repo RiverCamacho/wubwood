@@ -85,6 +85,17 @@
     </section>
   </section>
 
+  <section id="song" class="panel" aria-label="Song builder">
+    <div class="song-col">
+      <div class="phead"><h2>Sections</h2><button id="sec-save" class="btn small hot" type="button">Save this groove</button><span class="hint">Mute layers first to make an intro or a breakdown.</span></div>
+      <div id="secs" class="strip"></div>
+    </div>
+    <div class="song-col">
+      <div class="phead"><h2>Song</h2><button id="song-play" class="btn small" type="button">Play song</button><span id="song-len" class="hint"></span></div>
+      <ol id="blocks" class="strip"></ol>
+    </div>
+  </section>
+
   <section id="piano" aria-label="Piano keys"></section>
 </main>
 
@@ -108,7 +119,7 @@
 </dialog>
 <dialog id="ask">
   <h2>Replace your loops?</h2>
-  <p>Loading a starter beat clears the loops and drum beat you have now.</p>
+  <p id="ask-what">Loading a starter beat clears the loops and drum beat you have now.</p>
   <div class="row"><button id="ask-yes" class="btn hot" type="button">Replace them</button><button id="ask-no" class="btn" type="button">Keep mine</button></div>
 </dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
@@ -123,5 +134,6 @@
 <script src="ui.js"></script>
 <script src="lesson.js"></script>
 <script src="circle.js"></script>
+<script src="song.js"></script>
 </body>
 </html>

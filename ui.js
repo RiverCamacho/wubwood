@@ -309,9 +309,10 @@
   /* ---------- controls ---------- */
   function download(blob, name) { const a = el('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 
-  function askReplace() {
-    if (!dirty || !(core.layers.some(l => l.ev.length) || W.ROWS.some(r => core.grid[r].some(v => v > 0)))) return Promise.resolve(true);
+  function askReplace(what) {
+    if (!dirty || !core.hasGroove() || core.grooveSaved()) return Promise.resolve(true);
     const d = $('#ask');
+    $('#ask-what').textContent = what || 'Loading a starter beat clears the loops and drum beat you have now.';
     return new Promise(res => { let ok = false; $('#ask-yes').onclick = () => { ok = true; d.close(); }; $('#ask-no').onclick = () => d.close(); d.onclose = () => res(ok); d.showModal(); });
   }
 
@@ -433,7 +434,7 @@
       drawAll();
       $('#rig').inert = false; document.body.classList.remove('asleep'); $('#wake').classList.add('gone');
       setTimeout(() => $('#wake').remove(), 600);
-      W.app = { core, visuals, toast };
+      W.app = { core, visuals, toast, askReplace };
       window.dispatchEvent(new Event('wub:ready'));
       if (mode === 'learn' && W.Lesson) W.Lesson.start();
       Promise.resolve(core.connectMidi()).catch(() => {});
