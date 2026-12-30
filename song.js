@@ -65,9 +65,13 @@
   function draw() {
     const { sections, order } = core.song, len = core.songLength(), sec = Math.round(len.sec);
     const keep = [$('#secs').scrollLeft, $('#blocks').scrollLeft];
+    // Cards are rebuilt, so put keyboard focus back on the same button of the same card.
+    const a = document.activeElement, card = a && a.closest('.sec,.block'), place = card && [card.parentNode, [...card.parentNode.children].indexOf(card), a.getAttribute('aria-label')];
     $('#secs').replaceChildren(...sections.map(sectionCard));
     $('#blocks').replaceChildren(...order.map((b, i) => blockCard(b, i, order.length)));
     $('#secs').scrollLeft = keep[0]; $('#blocks').scrollLeft = keep[1];
+    const again = place && place[0].children[place[1]] && [...place[0].children[place[1]].querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === place[2]);
+    if (again) again.focus({ preventScroll: true });
     $('#song-len').textContent = order.length ? `${len.bars} bars, ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}. Drag to reorder, click a name to start there.` : '';
     mark();
   }
