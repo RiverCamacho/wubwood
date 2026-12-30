@@ -52,7 +52,7 @@
       // Fade what was drawn before, so shapes leave a glowing trail.
       x.globalCompositeOperation = 'destination-out';
       x.fillStyle = `rgba(0,0,0,${this.calm ? 1 : 1 - Math.exp(-dt * 11)})`; x.fillRect(0, 0, W, H);
-      x.globalCompositeOperation = 'lighter';
+      x.globalCompositeOperation = 'source-over';         // adding light here would wash busy chords out to white
       const R = Math.min(W, H) * 0.45, unit = Math.min(W, H) / 170;
       x.lineJoin = 'round';
       if (notes.length === 1) this._curve(W / 2, H / 2, R * 0.8, { p: 1, q: 1 }, Math.PI / 2, notes[0], unit);
